@@ -122,7 +122,7 @@
                   = :unit $ type-of value
                 , | $ decode-map-as value String
           :examples $ []
-          :schema $ quote $ Fn respo.schema/RespoEvent (-> String)
+          :schema $ quote $ Fn respo.schema/RespoEvent (-> String) (:open :decode)
         'scalar-copy-text $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn scalar-copy-text (value)
             if (nil? value) | $ match (try-decode-map-as value app.comp.container/CopyScalar)
@@ -135,7 +135,7 @@
                   (Symbol symbol) (to-string symbol)
               (:err _message) (raise "|Only scalar data can be copied")
           :examples $ []
-          :schema $ quote $ Fn T (-> String) (:generics T)
+          :schema $ quote $ Fn T (-> String) (:generics T) (:open :decode)
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.comp.container
           :require
@@ -233,7 +233,7 @@
           :schema $ quote $ Fn (-> Unit) (:features :js-ffi :state)
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
-            if (nil? build-errors)
+            if (js-nullish? build-errors)
               do (remove-watch! *reel :changes) (clear-cache!)
                 add-watch! *reel :changes $ fn (reel prev) (render-app!)
                 reset! *reel $ reel.typed/refresh updater @*reel schema/store
@@ -301,7 +301,7 @@
                     raise "|Expected Data Former Store"
               decode-map-as data 'app.schema/Store
           :examples $ []
-          :schema $ quote $ Fn T (-> Store) (:generics T)
+          :schema $ quote $ Fn T (-> Store) (:generics T) (:open :decode)
           :tests $ [] $ %{} 'TestEntry (:name |legacy-map-and-store-roundtrip)
             :code $ quote $ let
                 legacy $ {}
