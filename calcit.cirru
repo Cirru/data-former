@@ -13,6 +13,7 @@
         %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-live-button (states text on-click)
             let
+                states $ decode-map-as states $ Map Dynamic Dynamic
                 cursor $ decode-map-as
                   .unwrap-or (&map:get states :cursor) ([])
                   List respo.schema/CoordKey
@@ -39,11 +40,12 @@
                     , 400
                   , &unit
           :examples $ []
-          :schema $ quote $ Fn respo.schema/States String
+          :schema $ quote $ Fn T String
             Fn respo.schema/RespoEvent
               Fn Op $ -> Unit
               -> Unit
             -> respo.schema/Component
+            :generics T
             :features :js-ffi
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.comp.button
