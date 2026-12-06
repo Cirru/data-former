@@ -158,9 +158,9 @@
           :code $ quote $ defn detect-cdn? ()
             hint-fn $ Fn (-> Bool) (:features :js-ffi)
             cond
-                exists? js/window
+                calcit.js/exists? js/window
                 , false
-              (exists? js/process)
+              (calcit.js/exists? js/process)
                 = |true $
                   get-env |cdn
                   , .unwrap-or |false
