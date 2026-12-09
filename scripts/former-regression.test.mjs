@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as c from '../js-out/calcit.core.mjs';
 import { comp_live_button } from '../js-out/app.comp.button.mjs';
-import { comp_container } from '../js-out/app.comp.container.mjs';
+import { comp_container, scalar_copy_text } from '../js-out/app.comp.container.mjs';
 import { new_reel } from '../js-out/reel.typed.mjs';
 import { event__GT_edn } from '../js-out/respo.util.format.mjs';
 import { store, Op, restore_store } from '../js-out/app.schema.mjs';
@@ -89,6 +89,12 @@ test('typed hydrate-storage operation preserves the exact Store', () => {
   assert.ok(c._$e_(field(legacyStore, t.data), legacyData));
   assert.throws(() => restore_store(map(t.states, map(), t.content, 42, t.data, 'saved')));
   assert.ok(c._$e_(updater(store, c._PCT__$o__$o_(Op, c.newTag('hydrate-storage'), saved), 'hydrate', 1), saved));
+});
+test('copy text preserves legacy scalar values and rejects composite data', () => {
+  for (const [value, expected] of [[null, ''], ['中文😀', '中文😀'], [42, '42'], [false, 'false'], [c.newTag('ok'), 'ok']]) {
+    assert.equal(scalar_copy_text(value), expected);
+  }
+  assert.throws(() => scalar_copy_text(c._$L_(1, 2)), /Only scalar data can be copied/);
 });
 test('CDN environment adapter returns a Bool and preserves exact true semantics', () => {
   const saved = process.env.cdn;

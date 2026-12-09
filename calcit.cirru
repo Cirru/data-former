@@ -127,15 +127,18 @@
           :schema $ quote $ Fn respo.schema/RespoEvent (-> String) (:open :decode)
         'scalar-copy-text $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn scalar-copy-text (value)
-            if (nil? value) | $ match (try-decode-map-as value app.comp.container/CopyScalar)
-              (:ok scalar)
-                match scalar
-                  (String text) text
-                  (Number number) (to-string number)
-                  (Bool flag) (to-string flag)
-                  (Tag tag) (to-string tag)
-                  (Symbol symbol) (to-string symbol)
-              (:err _message) (raise "|Only scalar data can be copied")
+            match (try-decode-map-as value Nil)
+              (:ok _) |
+              (:err _)
+                match (try-decode-map-as value app.comp.container/CopyScalar)
+                  (:ok scalar)
+                    match scalar
+                      (String text) text
+                      (Number number) (to-string number)
+                      (Bool flag) (to-string flag)
+                      (Tag tag) (to-string tag)
+                      (Symbol symbol) (to-string symbol)
+                  (:err _message) (raise "|Only scalar data can be copied")
           :examples $ []
           :schema $ quote $ Fn T (-> String) (:generics T) (:open :decode)
       :ns $ %{} 'NsEntry (:doc |)
