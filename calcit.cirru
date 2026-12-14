@@ -13,14 +13,22 @@
         %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-live-button (states text on-click)
             let
-                states $ decode-map-as states $ Map Dynamic Dynamic
-                cursor $ decode-map-as
-                  .unwrap-or (&map:get states :cursor) ([])
-                  List respo.schema/CoordKey
-                state $ decode-map-as
-                  .unwrap-or (&map:get states :data)
+                cursor $ match (get states :cursor)
+                  (:some raw)
+                    match
+                      try-decode-map-as raw $ List respo.schema/CoordKey
+                      (:ok c) c
+                      (:err _) ([])
+                  (:none) ([])
+                state $ match (get states :data)
+                  (:some raw)
+                    match
+                      try-decode-map-as raw $ Map Tag Bool
+                      (:ok s) s
+                      (:err _)
+                        {} $ :darken? false
+                  (:none)
                     {} $ :darken? false
-                  Map Tag Bool
               button $ {}
                 :style $ merge ui/button $ if
                   .unwrap-or (get state :darken?) false
@@ -40,12 +48,11 @@
                     , 400
                   , &unit
           :examples $ []
-          :schema $ quote $ Fn T String
+          :schema $ quote $ Fn respo.schema/States String
             Fn respo.schema/RespoEvent
               Fn Op $ -> Unit
               -> Unit
             -> respo.schema/Component
-            :generics T
             :features :js-ffi
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.comp.button
@@ -81,13 +88,17 @@
                       hint-fn $ Fn respo.schema/RespoEvent
                         Fn Op $ -> Unit
                         -> Unit
-                      d! $ Op :data $ format-to-lisp (parse-cirru-edn content)
+                      d! $ Op :data $ match (edn:parse content)
+                        (:ok parsed) (format-edn-as-lisp parsed)
+                        (:err msg) (str "|Parse error: " msg)
                     respo.comp.space/space-x 8
                     comp-live-button (>> states :copy) |Copy $ fn (e d!)
                       hint-fn $ Fn respo.schema/RespoEvent
                         Fn Op $ -> Unit
                         -> Unit
-                      copy! $ scalar-copy-text data
+                      let
+                          copy-fn! $ js-cast copy! $ Fn String (-> Unit) (:features :js-ffi)
+                        copy-fn! $ scalar-copy-text data
                       , &unit
                 div
                   {} $ :style $ merge ui/flex ui/row
@@ -99,7 +110,9 @@
                         Fn Op $ -> Unit
                         -> Unit
                       d! $ Op :content $ input-text e
-                  textarea $ {} (:value data) (:placeholder |data)
+                  textarea $ {}
+                    :value $ scalar-copy-text data
+                    :placeholder |data
                     :style $ merge (merge ui/flex ui/textarea)
                       {} $ :font-family ui/font-code
                     :on-input $ fn (e d!)
@@ -115,16 +128,47 @@
             Fn reel.typed/Control $ -> Unit
             -> respo.schema/Component
             :features :js-ffi :state
+        'format-edn-as-lisp $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn format-edn-as-lisp (value)
+            match value
+              (:nil) |nil
+              (:bool b) (to-string b)
+              (:number n) (to-string n)
+              (:string s) (to-lispy-string s)
+              (:tag t) (str |: t)
+              (:symbol s) s
+              (:list xs)
+                str "|("
+                  join-string (map xs format-edn-as-lisp) "| "
+                  , "|)"
+              (:set xs)
+                str |#{
+                  join-string
+                    map (.to-list xs) format-edn-as-lisp
+                    , "| "
+                  , |}
+              (:map m)
+                str |{
+                  join-string
+                    map (.to-list m)
+                      fn (pair)
+                        hint-fn $ Fn (Tuple EdnValue EdnValue) (-> String)
+                        str
+                          format-edn-as-lisp $ nth pair 0
+                          , "| " $ format-edn-as-lisp $ nth pair 1
+                    , "|, "
+                  , |}
+          :examples $ []
+          :schema $ quote $ Fn EdnValue (-> String)
         'input-text $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn input-text (event)
             let
                 value $ :value event
-              if
-                or (nil? value)
-                  = :unit $ type-of value
-                , | $ decode-map-as value String
+              if (js-nullish? value) | $ match (try-decode-map-as value String)
+                (:ok text) text
+                (:err _) |
           :examples $ []
-          :schema $ quote $ Fn respo.schema/RespoEvent (-> String) (:open :decode)
+          :schema $ quote $ Fn respo.schema/RespoEvent (-> String) (:features :js-ffi) (:open :decode)
         'scalar-copy-text $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn scalar-copy-text (value)
             match (try-decode-map-as value Nil)
@@ -190,7 +234,7 @@
           :code $ quote $ defref *reel
             reel.typed/State :base schema/store :store schema/store :records ([]) :pointer None :stopped? false :display? false :merged? false
           :examples $ []
-          :schema $ quote $ Ref (reel.typed/State schema/Op schema/Store)
+          :schema $ quote $ Ref (reel.typed/State schema/Op schema/Store) (:open :cache)
         'dispatch! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn dispatch! (op)
             when config/dev? $ println |Dispatch: op
@@ -211,7 +255,7 @@
                   , |
               when (not= raw |)
                 let
-                    restored $ schema/restore-store $ parse-cirru-edn raw
+                    restored $ schema/restore-store-text raw
                   dispatch! $ schema/Op :hydrate-storage restored
             render-app!
             add-watch! *reel :changes $ fn (r p) (render-app!)
@@ -242,8 +286,12 @@
               do (remove-watch! *reel :changes) (clear-cache!)
                 add-watch! *reel :changes $ fn (reel prev) (render-app!)
                 reset! *reel $ reel.typed/refresh updater @*reel schema/store
-                hud! |ok~ |Ok
-              hud! |error build-errors
+                let
+                    show-hud! $ js-cast hud! $ Fn String String (-> Unit) (:features :io :js-ffi)
+                  show-hud! |ok~ |Ok
+              let
+                  show-hud-err! $ js-cast hud! $ Fn String JsObject (-> Unit) (:features :io :js-ffi)
+                show-hud-err! |error build-errors
             , &unit
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
@@ -273,6 +321,9 @@
             respo.ffi.browser :as respo-browser
     'app.schema $ %{} 'FileEntry
       :defs $ {}
+        'DataValue $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defunion DataValue Bool Number String Tag Symbol
+          :examples $ []
         'Op $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defenum Op
             :states (List respo.schema/CoordKey) (Map Tag Bool)
@@ -281,30 +332,43 @@
             :hydrate-storage app.schema/Store
           :examples $ []
           :schema $ quote EnumDef
+        'PersistedStore $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defstruct PersistedStore
+            :states $ Map respo.schema/CoordKey $ Map Tag Bool
+            :content String
+            :data $ Option app.schema/DataValue
+          :examples $ []
+          :schema $ quote StructDef
         'ResolvedOp $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defunion ResolvedOp app.schema/Op reel.typed/Control
           :examples $ []
           :schema $ quote UnionDef
         'Store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstruct Store
-            :states $ Map respo.schema/CoordKey Dynamic
+            :states $ Map respo.schema/CoordKey respo.schema/StateValue
             :content String
-            :data Dynamic
+            :data $ Option DataValue
           :examples $ []
           :schema $ quote StructDef
+        'persisted->store $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn persisted->store (persisted)
+            Store :states
+              filter-map-kv (:states persisted)
+                fn (k v)
+                  hint-fn $ Fn respo.schema/CoordKey (Map Tag Bool)
+                    -> $ MapEntryDecision respo.schema/CoordKey respo.schema/StateValue
+                  MapEntryDecision :keep k $ respo.schema/state-value v
+              , :content (:content persisted) :data $ :data persisted
+          :examples $ []
+          :schema $ quote $ Fn PersistedStore (-> Store)
         'restore-store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn restore-store (data)
-            if (struct? data)
-              struct-match data (Store checked checked)
-                _ other $ let
-                    wire-template $ parse-cirru-edn $ format-cirru-edn store
-                  if (struct? wire-template)
-                    if
-                      = (struct-definition other) (struct-definition wire-template)
-                      decode-map-as (&struct:to-map other) 'app.schema/Store
-                      raise "|Expected Data Former Store"
-                    raise "|Expected Data Former Store"
-              decode-map-as data 'app.schema/Store
+            match (try-struct->map data)
+              (:some fields)
+                struct-match data (Store checked checked)
+                  _ other $ persisted->store $ decode-map-as fields (quote app.schema/PersistedStore)
+              (:none)
+                persisted->store $ decode-map-as data $ quote app.schema/PersistedStore
           :examples $ []
           :schema $ quote $ Fn T (-> Store) (:generics T) (:open :decode)
           :tests $ [] $ %{} 'TestEntry (:name |legacy-map-and-store-roundtrip)
@@ -313,14 +377,15 @@
                   :states $ {} $ 7
                     {} $ :data false
                   :content "|saved 🐈"
-                  :data 42
+                  :data $ Some 42
                 saved $ restore-store legacy
-                roundtrip $ restore-store $ parse-cirru-edn (format-cirru-edn saved)
+                roundtrip $ restore-store-text $ format-cirru-edn saved
                 bad? $ ref false
               assert= saved roundtrip
-              assert= (:data saved) 42
+              assert= (:data saved) (Some 42)
               assert= (:states saved)
-                {} $ 7 $ {} (:data false)
+                {} $ 7 $ respo.schema/state-value
+                  {} $ :data false
               assert=
                 identical? saved $ restore-store saved
                 , true
@@ -328,12 +393,22 @@
                 restore-store $ {}
                   :states $ {}
                   :content 42
-                  :data nil
+                  :data None
                 fn (error) (reset! bad? true)
               assert= @bad? true
+        'restore-store-text $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn restore-store-text (raw)
+            let
+                normalized $ .replace (.replace raw "|%{} (quote Store)" "|%{} (quote PersistedStore)") "|%{} 'Store" "|%{} 'PersistedStore"
+              match (try-parse-cirru-edn-as normalized app.schema/PersistedStore)
+                (:ok persisted) (persisted->store persisted)
+                (:err msg)
+                  raise $ str "|Expected Data Former Store: " msg
+          :examples $ []
+          :schema $ quote $ Fn String (-> Store) (:open :decode)
         'store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def store
-            Store :states ({}) :content | :data nil
+            Store :states ({}) :content | :data None
           :examples $ []
           :schema $ quote Store
       :ns $ %{} 'NsEntry (:doc |)
@@ -346,27 +421,35 @@
               (:states cursor s)
                 assoc store :states $ respo.cursor/update-state-map (:states store) cursor s
               (:content data) (assoc store :content data)
-              (:data data) (assoc store :data data)
+              (:data data)
+                assoc store :data $ Some data
               (:hydrate-storage data) data
           :examples $ []
           :schema $ quote $ Fn Store Op String Number (-> Store)
           :tests $ [] $ %{} 'TestEntry (:name |nominal-store-operations)
             :code $ quote $ let
-                initial $ Store :states ({}) :content | :data nil
+                initial $ Store :states ({}) :content | :data None
                 content-store $ updater initial (Op :content |hello) |content-op 1
                 data-store $ updater content-store (Op :data |formatted) |data-op 2
-                hydrated $ Store :states ({}) :content |restored :data 42
+                hydrated $ Store :states ({}) :content |restored :data $ Some 42
               assert= (assoc initial :content |hello) content-store
-              assert= (assoc content-store :data |formatted) data-store
+              assert=
+                assoc content-store :data $ Some |formatted
+                , data-store
               assert= hydrated $ updater data-store (Op :hydrate-storage hydrated) |hydrate-op 3
               let
-                  initial-states $ {} $ :sibling |kept
+                  initial-states $ {} $ :sibling (respo.schema/state-value |kept)
                   state-store $ assoc initial :states initial-states
                   patch $ {} $ :open true
-                  paths $ [] ([]) ([] :panel) ([] :panel 2)
-                map paths $ fn (path)
-                  assert= (respo.cursor/update-state-tree initial-states path patch)
-                    :states $ updater state-store (Op :states path patch) |states-op 4
+                  p0 $ []
+                  p1 $ [] :panel
+                  p2 $ [] :panel 2
+                assert= (respo.cursor/update-state-map initial-states p0 patch)
+                  :states $ updater state-store (Op :states p0 patch) |states-op 4
+                assert= (respo.cursor/update-state-map initial-states p1 patch)
+                  :states $ updater state-store (Op :states p1 patch) |states-op 5
+                assert= (respo.cursor/update-state-map initial-states p2 patch)
+                  :states $ updater state-store (Op :states p2 patch) |states-op 6
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.updater
           :require
