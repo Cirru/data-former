@@ -12,7 +12,7 @@ import { detect_cdn_$q_ } from '../js-out/app.config.mjs';
 import { component_$q_, component_tree, as_element, element_event, element_children, child_pair_value } from '../js-out/respo.util.detect.mjs';
 import { make_string } from '../js-out/respo.render.html.mjs';
 
-const t = c.init_tags(['event', 'children', 'click', 'input', 'some', 'content', 'data', 'value', 'store', 'states', 'cursor', 'run', 'darken?']);
+const t = c.init_tags(['event', 'children', 'click', 'input', 'some', 'content', 'data', 'value', 'store', 'states', 'cursor', 'run', 'darken?', 'node']);
 const map = c._$n__$M_;
 const inputEvent = (target) => event__GT_edn({ type: 'input', target });
 const clickEvent = () => event__GT_edn({ type: 'click' });
@@ -28,7 +28,7 @@ function handlers(node, kind, label = '', result = []) {
     if (en(fn, 0) === t.some) result.push(c.option_$o_unwrap(fn));
   }
   const children = element_children(element);
-  for (let i = 0; i < c.count(children); i++) handlers(child_pair_value(nth(children, i)), kind, label, result);
+  for (let i = 0; i < c.count(children); i++) { const pair = nth(children, i); if (en(field(pair, t.node), 0) === t.some) handlers(child_pair_value(pair), kind, label, result); }
   return result;
 }
 function withTimer(fn) {
