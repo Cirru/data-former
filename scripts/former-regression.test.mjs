@@ -18,7 +18,7 @@ const inputEvent = (target) => event__GT_edn({ type: 'input', target });
 const clickEvent = () => event__GT_edn({ type: 'click' });
 const rejectControl = () => assert.fail('Application events must use Respo dispatch');
 const field = (v, k) => c.option_$o_unwrap(c.get(v, k));
-const nth = (v, i) => rt.$nth(v, i);
+const nth = (v, i) => c.option_$o_unwrap(rt.$nth(v, i));
 const en = c._$n_enum_$o_nth;
 function handlers(node, kind, label = '', result = []) {
   if (component_$q_(node)) return handlers(c.option_$o_unwrap(component_tree(node)), kind, label, result);
