@@ -28,7 +28,7 @@ function handlers(node, kind, label = '', result = []) {
     if (en(fn, 0) === t.some) result.push(c.option_$o_unwrap(fn));
   }
   const children = element_children(element);
-  for (let i = 0; i < c.count(children); i++) { const pair = nth(children, i); if (en(field(pair, t.node), 0) === t.some) handlers(child_pair_value(pair), kind, label, result); }
+  for (let i = 0; i < c.count(children); i++) { const pair = nth(children, i); if (en(pair.node, 0) === t.some) handlers(child_pair_value(pair), kind, label, result); }
   return result;
 }
 function withTimer(fn) {
