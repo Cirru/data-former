@@ -184,7 +184,7 @@
                       (Tag tag) (to-string tag)
                       (Symbol symbol) (to-string symbol)
               (:err _)
-                match (try-decode-map-as value Nil)
+                match (try-decode-map-as value Unit)
                   (:ok _) |
                   (:err _)
                     match (try-decode-map-as value app.comp.container/CopyScalar)
@@ -247,7 +247,7 @@
           :code $ quote $ defref *reel
             reel.typed/State :base schema/store :store schema/store :records ([]) :pointer None :stopped? false :display? false :merged? false
           :examples $ []
-          :schema $ quote $ Ref (reel.typed/State schema/Op schema/Store) (:open :cache)
+          :schema $ quote $ Ref (reel.typed/State schema/Op schema/Store)
         'dispatch! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn dispatch! (op)
             when config/dev? $ println |Dispatch: op
@@ -255,6 +255,7 @@
               (reel.typed/Control control) (reel.typed/apply-control updater @*reel control)
               (app.schema/Op action)
                 reel.typed/record-op updater @*reel action (generate-id!) (js-ffi.shared/now-ms)
+            render-app!
             , &unit
           :examples $ []
           :schema $ quote $ Fn schema/ResolvedOp (-> Unit) (:features :io :js-ffi :state)
@@ -271,7 +272,6 @@
                     restored $ schema/restore-store-text raw
                   dispatch! $ schema/Op :hydrate-storage restored
             render-app!
-            add-watch! *reel :changes $ fn (r p) (render-app!)
             browser/add-event-listener! |beforeunload $ fn (event) (persist-storage!)
             browser/set-interval!
               fn () $ persist-storage!
@@ -296,9 +296,9 @@
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
             if (js-nullish? build-errors)
-              do (remove-watch! *reel :changes) (clear-cache!)
-                add-watch! *reel :changes $ fn (reel prev) (render-app!)
+              do (clear-cache!)
                 reset! *reel $ reel.typed/refresh updater @*reel schema/store
+                render-app!
                 let
                     show-hud! $ js-cast hud! $ Fn String String (-> Unit) (:features :io :js-ffi)
                   show-hud! |ok~ |Ok
