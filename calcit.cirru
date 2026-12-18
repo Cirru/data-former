@@ -36,14 +36,14 @@
                   {}
                 :inner-text text
                 :on-click $ fn (event d!)
-                  hint-fn $ Fn respo.schema/RespoEvent
+                  fn-type $ Fn respo.schema/RespoEvent
                     Fn Op $ -> Unit
                     -> Unit
                   on-click event d!
                   d! $ Op :states cursor $ assoc state :darken? true
                   browser/set-timeout!
                     fn ()
-                      hint-fn $ Fn $ -> Unit
+                      fn-type $ Fn $ -> Unit
                       d! $ Op :states cursor $ assoc state :darken? false
                     , 400
                   , &unit
@@ -85,7 +85,7 @@
                   span $ {}
                   div ({})
                     comp-live-button (>> states :run) |Run $ fn (e d!)
-                      hint-fn $ Fn respo.schema/RespoEvent
+                      fn-type $ Fn respo.schema/RespoEvent
                         Fn Op $ -> Unit
                         -> Unit
                       d! $ Op :data $ match (edn:parse content)
@@ -93,7 +93,7 @@
                         (:err msg) (str "|Parse error: " msg)
                     respo.comp.space/space-x 8
                     comp-live-button (>> states :copy) |Copy $ fn (e d!)
-                      hint-fn $ Fn respo.schema/RespoEvent
+                      fn-type $ Fn respo.schema/RespoEvent
                         Fn Op $ -> Unit
                         -> Unit
                       let
@@ -106,7 +106,7 @@
                     :style $ merge (merge ui/flex ui/textarea)
                       {} $ :font-family ui/font-code
                     :on-input $ fn (e d!)
-                      hint-fn $ Fn respo.schema/RespoEvent
+                      fn-type $ Fn respo.schema/RespoEvent
                         Fn Op $ -> Unit
                         -> Unit
                       d! $ Op :content $ input-text e
@@ -116,7 +116,7 @@
                     :style $ merge (merge ui/flex ui/textarea)
                       {} $ :font-family ui/font-code
                     :on-input $ fn (e d!)
-                      hint-fn $ Fn respo.schema/RespoEvent
+                      fn-type $ Fn respo.schema/RespoEvent
                         Fn Op $ -> Unit
                         -> Unit
                       d! $ Op :data $ input-text e
@@ -152,7 +152,7 @@
                   join-string
                     map (.to-list m)
                       fn (pair)
-                        hint-fn $ Fn (Tuple EdnValue EdnValue) (-> String)
+                        fn-type $ Fn (Tuple EdnValue EdnValue) (-> String)
                         str
                           format-edn-as-lisp $ nth pair 0
                           , "| " $ format-edn-as-lisp $ nth pair 1
@@ -216,7 +216,7 @@
           :schema $ quote Bool
         'detect-cdn? $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn detect-cdn? ()
-            hint-fn $ Fn (-> Bool) (:features :js-ffi)
+            fn-type $ Fn (-> Bool) (:features :js-ffi)
             cond
                 calcit.js/exists? js/window
                 , false
@@ -312,10 +312,10 @@
           :code $ quote $ defn render-app! ()
             render-with! (mount-target)
               fn () $ comp-container @*reel $ fn (control)
-                hint-fn $ Fn reel.typed/Control $ -> Unit
+                fn-type $ Fn reel.typed/Control $ -> Unit
                 dispatch! control
               fn (op)
-                hint-fn $ Fn schema/Op $ -> Unit
+                fn-type $ Fn schema/Op $ -> Unit
                 dispatch! op
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
@@ -368,7 +368,7 @@
             Store :states
               filter-map-kv (:states persisted)
                 fn (k v)
-                  hint-fn $ Fn respo.schema/CoordKey (Map Tag Bool)
+                  fn-type $ Fn respo.schema/CoordKey (Map Tag Bool)
                     -> $ MapEntryDecision respo.schema/CoordKey respo.schema/StateValue
                   MapEntryDecision :keep k $ respo.schema/state-value v
               , :content (:content persisted) :data $ :data persisted
