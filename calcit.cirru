@@ -337,6 +337,7 @@
         'DataValue $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defunion DataValue Bool Number String Tag Symbol
           :examples $ []
+          :schema $ quote UnionDef
         'Op $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defenum Op
             :states (List respo.schema/CoordKey) (Map Tag Bool)
