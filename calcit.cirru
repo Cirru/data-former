@@ -3,14 +3,13 @@
   :about "|Machine-generated snapshot. Do not edit directly — changes will be overwritten. Use `calcit query` to inspect and `calcit edit`/`calcit tree` to modify. Run `calcit docs agents --contract` before mutations; use `--full` for first orientation or changed contract digest. Manual edits must follow format and schema conventions, then run `calcit edit format`."
   :package |app
   :entries $ {} $ :default
-    {} (:description |) (:init-fn 'app.main/main!) (:mode :js) (:reload-fn 'app.main/reload!) (:target :browser)
-      :feature-policy $ {}
+    {} (:init-fn 'app.main/main!) (:mode :js) (:reload-fn 'app.main/reload!) (:target :browser)
       :modules $ [] |respo.calcit/ |respo-ui.calcit/ |reel.calcit/ |js-ffi/
       :type-slots $ {} $ :dispatch-op 'app.schema/Op
   :files $ {}
     'app.comp.button $ %{} 'FileEntry
       :defs $ {} $ 'comp-live-button
-        %{} 'CodeEntry (:doc |)
+        %{} 'CodeEntry
           :code $ quote $ defcomp comp-live-button (states text on-click)
             let
                 cursor $ match (get states :cursor)
@@ -47,30 +46,27 @@
                       d! $ Op :states cursor $ assoc state :darken? false
                     , 400
                   , &unit
-          :examples $ []
           :schema $ quote $ Fn respo.schema/States String
             Fn respo.schema/RespoEvent
               Fn Op $ -> Unit
               -> Unit
             -> respo.schema/Component
             :features :js-ffi
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.comp.button
-          :require
-            respo-ui.core :refer $ hsl
-            respo-ui.core :as ui
-            respo.core :refer $ defcomp >> <> div button textarea span
-            respo.comp.space :refer $ =<
-            app.config :refer $ dev?
-            js-ffi.browser :as browser
-            app.schema :refer $ Op
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.comp.button $ :require
+          respo-ui.core :refer $ hsl
+          respo-ui.core :as ui
+          respo.core :refer $ defcomp >> <> div button textarea span
+          respo.comp.space :refer $ =<
+          app.config :refer $ dev?
+          js-ffi.browser :as browser
+          app.schema :refer $ Op
     'app.comp.container $ %{} 'FileEntry
       :defs $ {}
-        'CopyScalar $ %{} 'CodeEntry (:doc |)
+        'CopyScalar $ %{} 'CodeEntry
           :code $ quote $ defunion CopyScalar String Number Bool Tag Symbol
-          :examples $ []
           :schema $ quote UnionDef
-        'comp-container $ %{} 'CodeEntry (:doc |)
+        'comp-container $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-container (reel on-control)
             let
                 store $ :store reel
@@ -123,12 +119,11 @@
                 if dev?
                   Some $ reel.comp.reel/comp-typed-reel (>> states :reel) reel ({}) on-control
                   , None
-          :examples $ []
           :schema $ quote $ Fn (reel.typed/State Op Store)
             Fn reel.typed/Control $ -> Unit
             -> respo.schema/Component
             :features :js-ffi :state
-        'format-edn-as-lisp $ %{} 'CodeEntry (:doc |)
+        'format-edn-as-lisp $ %{} 'CodeEntry
           :code $ quote $ defn format-edn-as-lisp (value)
             match value
               (:nil) |nil
@@ -158,18 +153,16 @@
                           , "| " $ format-edn-as-lisp $ nth pair 1
                     , "|, "
                   , |}
-          :examples $ []
           :schema $ quote $ Fn EdnValue (-> String)
-        'input-text $ %{} 'CodeEntry (:doc |)
+        'input-text $ %{} 'CodeEntry
           :code $ quote $ defn input-text (event)
             let
                 value $ :value event
               if (js-nullish? value) | $ match (try-decode-map-as value String)
                 (:ok text) text
                 (:err _) |
-          :examples $ []
           :schema $ quote $ Fn respo.schema/RespoEvent (-> String) (:features :js-ffi) (:open :decode)
-        'scalar-copy-text $ %{} 'CodeEntry (:doc |)
+        'scalar-copy-text $ %{} 'CodeEntry
           :code $ quote $ defn scalar-copy-text (value)
             match
               try-decode-map-as value $ Option app.schema/DataValue
@@ -196,25 +189,22 @@
                           (Tag tag) (to-string tag)
                           (Symbol symbol) (to-string symbol)
                       (:err _message) (raise "|Only scalar data can be copied")
-          :examples $ []
           :schema $ quote $ Fn T (-> String) (:generics T) (:open :decode)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.comp.container
-          :require
-            respo-ui.core :refer $ hsl
-            respo-ui.core :as ui
-            respo.core :refer $ defcomp >> <> div button textarea span
-            app.config :refer $ dev?
-            |copy-text-to-clipboard :default copy!
-            app.comp.button :refer $ comp-live-button
-            app.schema :refer $ Op Store
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.comp.container $ :require
+          respo-ui.core :refer $ hsl
+          respo-ui.core :as ui
+          respo.core :refer $ defcomp >> <> div button textarea span
+          app.config :refer $ dev?
+          |copy-text-to-clipboard :default copy!
+          app.comp.button :refer $ comp-live-button
+          app.schema :refer $ Op Store
     'app.config $ %{} 'FileEntry
       :defs $ {}
-        'cdn? $ %{} 'CodeEntry (:doc |)
+        'cdn? $ %{} 'CodeEntry
           :code $ quote $ def cdn? (detect-cdn?)
-          :examples $ []
           :schema $ quote Bool
-        'detect-cdn? $ %{} 'CodeEntry (:doc |)
+        'detect-cdn? $ %{} 'CodeEntry
           :code $ quote $ defn detect-cdn? ()
             fn-type $ Fn (-> Bool) (:features :js-ffi)
             cond
@@ -225,30 +215,26 @@
                   get-env |cdn
                   , .unwrap-or |false
               true false
-          :examples $ []
           :schema $ quote $ Fn (-> Bool) (:features :io :js-ffi)
-        'dev? $ %{} 'CodeEntry (:doc |)
+        'dev? $ %{} 'CodeEntry
           :code $ quote $ def dev?
             = |dev $
               get-env |mode
               , .unwrap-or |release
-          :examples $ []
           :schema $ quote Bool
-        'site $ %{} 'CodeEntry (:doc |)
+        'site $ %{} 'CodeEntry
           :code $ quote $ def site
             {} (:dev-ui |http://localhost:8100/main.css) (:release-ui |http://cdn.tiye.me/favored-fonts/main.css) (:cdn-url |http://cdn.tiye.me/data-former/) (:cdn-folder |tiye.me:cdn/data-former) (:title "|Data former") (:icon |http://cdn.tiye.me/logo/cirru.png) (:storage-key |data-former) (:upload-folder |tiye.me:repo/Cirru/data-former/)
-          :examples $ []
           :schema $ quote $ Map Tag String
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.config
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.config
     'app.main $ %{} 'FileEntry
       :defs $ {}
-        '*reel $ %{} 'CodeEntry (:doc |)
+        '*reel $ %{} 'CodeEntry
           :code $ quote $ defref *reel
             reel.typed/State :base schema/store :store schema/store :records ([]) :pointer None :stopped? false :display? false :merged? false
-          :examples $ []
           :schema $ quote $ Ref (reel.typed/State schema/Op schema/Store)
-        'dispatch! $ %{} 'CodeEntry (:doc |)
+        'dispatch! $ %{} 'CodeEntry
           :code $ quote $ defn dispatch! (op)
             when config/dev? $ println |Dispatch: op
             reset! *reel $ match op
@@ -257,9 +243,8 @@
                 reel.typed/record-op updater @*reel action (generate-id!) (js-ffi.shared/now-ms)
             render-app!
             , &unit
-          :examples $ []
           :schema $ quote $ Fn schema/ResolvedOp (-> Unit) (:features :io :js-ffi :state)
-        'main! $ %{} 'CodeEntry (:doc |)
+        'main! $ %{} 'CodeEntry
           :code $ quote $ defn main! ()
             println "|Running mode:" $ if config/dev? |dev |release
             let
@@ -277,23 +262,20 @@
               fn () $ persist-storage!
               , 60000
             println "|App started."
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-        'mount-target $ %{} 'CodeEntry (:doc |)
+        'mount-target $ %{} 'CodeEntry
           :code $ quote $ defn mount-target ()
             respo-browser/narrow-element $
               browser/query-selector |.app
               , .unwrap
-          :examples $ []
           :schema $ quote $ Fn (-> respo.dom/DomElement) (:features :js-ffi)
-        'persist-storage! $ %{} 'CodeEntry (:doc |)
+        'persist-storage! $ %{} 'CodeEntry
           :code $ quote $ defn persist-storage! ()
             browser/storage-set!
               .unwrap-or (get config/site :storage-key) |data-former
               format-cirru-edn $ :store @*reel
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :js-ffi :state)
-        'reload! $ %{} 'CodeEntry (:doc |)
+        'reload! $ %{} 'CodeEntry
           :code $ quote $ defn reload! ()
             if (js-nullish? build-errors)
               do (clear-cache!)
@@ -306,9 +288,8 @@
                   show-hud-err! $ js-cast hud! $ Fn String JsObject (-> Unit) (:features :io :js-ffi)
                 show-hud-err! |error build-errors
             , &unit
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-        'render-app! $ %{} 'CodeEntry (:doc |)
+        'render-app! $ %{} 'CodeEntry
           :code $ quote $ defn render-app! ()
             render-with! (mount-target)
               fn () $ comp-container @*reel $ fn (control)
@@ -317,54 +298,47 @@
               fn (op)
                 fn-type $ Fn schema/Op $ -> Unit
                 dispatch! op
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.main
-          :require
-            respo.core :refer $ render-with! clear-cache! realize-ssr!
-            app.comp.container :refer $ comp-container
-            app.updater :refer $ updater
-            app.schema :as schema
-            cljs.reader :refer $ read-string
-            app.config :as config
-            |./calcit.build-errors :default build-errors
-            |bottom-tip :default hud!
-            js-ffi.browser :as browser
-            respo.ffi.browser :as respo-browser
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.main $ :require
+          respo.core :refer $ render-with! clear-cache! realize-ssr!
+          app.comp.container :refer $ comp-container
+          app.updater :refer $ updater
+          app.schema :as schema
+          cljs.reader :refer $ read-string
+          app.config :as config
+          |./calcit.build-errors :default build-errors
+          |bottom-tip :default hud!
+          js-ffi.browser :as browser
+          respo.ffi.browser :as respo-browser
     'app.schema $ %{} 'FileEntry
       :defs $ {}
-        'DataValue $ %{} 'CodeEntry (:doc |)
+        'DataValue $ %{} 'CodeEntry
           :code $ quote $ defunion DataValue Bool Number String Tag Symbol
-          :examples $ []
           :schema $ quote UnionDef
-        'Op $ %{} 'CodeEntry (:doc |)
+        'Op $ %{} 'CodeEntry
           :code $ quote $ defenum Op
             :states (List respo.schema/CoordKey) (Map Tag Bool)
             :content String
             :data String
             :hydrate-storage app.schema/Store
-          :examples $ []
           :schema $ quote EnumDef
-        'PersistedStore $ %{} 'CodeEntry (:doc |)
+        'PersistedStore $ %{} 'CodeEntry
           :code $ quote $ defstruct PersistedStore
             :states $ Map respo.schema/CoordKey $ Map Tag Bool
             :content String
             :data $ Option app.schema/DataValue
-          :examples $ []
           :schema $ quote StructDef
-        'ResolvedOp $ %{} 'CodeEntry (:doc |)
+        'ResolvedOp $ %{} 'CodeEntry
           :code $ quote $ defunion ResolvedOp app.schema/Op reel.typed/Control
-          :examples $ []
           :schema $ quote UnionDef
-        'Store $ %{} 'CodeEntry (:doc |)
+        'Store $ %{} 'CodeEntry
           :code $ quote $ defstruct Store
             :states $ Map respo.schema/CoordKey respo.schema/StateValue
             :content String
             :data $ Option DataValue
-          :examples $ []
           :schema $ quote StructDef
-        'persisted->store $ %{} 'CodeEntry (:doc |)
+        'persisted->store $ %{} 'CodeEntry
           :code $ quote $ defn persisted->store (persisted)
             Store :states
               filter-map-kv (:states persisted)
@@ -373,9 +347,8 @@
                     -> $ MapEntryDecision respo.schema/CoordKey respo.schema/StateValue
                   MapEntryDecision :keep k $ respo.schema/state-value v
               , :content (:content persisted) :data $ :data persisted
-          :examples $ []
           :schema $ quote $ Fn PersistedStore (-> Store)
-        'restore-store $ %{} 'CodeEntry (:doc |)
+        'restore-store $ %{} 'CodeEntry
           :code $ quote $ defn restore-store (data)
             match (try-struct->map data)
               (:some fields)
@@ -383,7 +356,6 @@
                   _ other $ persisted->store $ decode-map-as fields (quote app.schema/PersistedStore)
               (:none)
                 persisted->store $ decode-map-as data $ quote app.schema/PersistedStore
-          :examples $ []
           :schema $ quote $ Fn T (-> Store) (:generics T) (:open :decode)
           :tests $ [] $ %{} 'TestEntry (:name |legacy-map-and-store-roundtrip)
             :code $ quote $ let
@@ -410,7 +382,7 @@
                   :data None
                 fn (error) (reset! bad? true)
               assert= @bad? true
-        'restore-store-text $ %{} 'CodeEntry (:doc |)
+        'restore-store-text $ %{} 'CodeEntry
           :code $ quote $ defn restore-store-text (raw)
             let
                 normalized $ .replace (.replace raw "|%{} (quote Store)" "|%{} (quote PersistedStore)") "|%{} 'Store" "|%{} 'PersistedStore"
@@ -418,18 +390,16 @@
                 (:ok persisted) (persisted->store persisted)
                 (:err msg)
                   raise $ str "|Expected Data Former Store: " msg
-          :examples $ []
           :schema $ quote $ Fn String (-> Store) (:open :decode)
-        'store $ %{} 'CodeEntry (:doc |)
+        'store $ %{} 'CodeEntry
           :code $ quote $ def store
             Store :states ({}) :content | :data None
-          :examples $ []
           :schema $ quote Store
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.schema
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.schema
     'app.updater $ %{} 'FileEntry
       :defs $ {} $ 'updater
-        %{} 'CodeEntry (:doc |)
+        %{} 'CodeEntry
           :code $ quote $ defn updater (store op op-id op-time)
             match op
               (:states cursor s)
@@ -438,7 +408,6 @@
               (:data data)
                 assoc store :data $ Some data
               (:hydrate-storage data) data
-          :examples $ []
           :schema $ quote $ Fn Store Op String Number (-> Store)
           :tests $ [] $ %{} 'TestEntry (:name |nominal-store-operations)
             :code $ quote $ let
@@ -464,8 +433,7 @@
                   :states $ updater state-store (Op :states p1 patch) |states-op 5
                 assert= (respo.cursor/update-state-map initial-states p2 patch)
                   :states $ updater state-store (Op :states p2 patch) |states-op 6
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.updater
-          :require
-            respo.cursor :refer $ update-states
-            app.schema :refer $ Op Store
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.updater $ :require
+          respo.cursor :refer $ update-states
+          app.schema :refer $ Op Store
