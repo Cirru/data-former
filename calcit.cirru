@@ -3,8 +3,8 @@
   :about "|Machine-generated snapshot. Do not edit directly — changes will be overwritten. Use `calcit query` to inspect and `calcit edit`/`calcit tree` to modify. Run `calcit docs agents --contract` before mutations; use `--full` for first orientation or changed contract digest. Manual edits must follow format and schema conventions, then run `calcit edit format`."
   :package |app
   :entries $ {} $ :default
-    {} (:init-fn 'app.main/main!) (:mode :js) (:reload-fn 'app.main/reload!) (:target :browser)
-      :modules $ [] |respo.calcit/ |respo-ui.calcit/ |reel.calcit/ |js-ffi/
+    {} (:init-fn 'app.main/main!) (:reload-fn 'app.main/reload!) (:target :browser)
+      :modules $ []
       :type-slots $ {} $ :dispatch-op 'app.schema/Op
   :files $ {}
     'app.comp.button $ %{} 'FileEntry
@@ -12,22 +12,12 @@
         %{} 'CodeEntry
           :code $ quote $ defcomp comp-live-button (states text on-click)
             let
-                cursor $ match (get states :cursor)
-                  (:some raw)
-                    match
-                      try-decode-map-as raw $ List respo.schema/CoordKey
-                      (:ok c) c
-                      (:err _) ([])
-                  (:none) ([])
-                state $ match (get states :data)
-                  (:some raw)
-                    match
-                      try-decode-map-as raw $ Map Tag Bool
-                      (:ok s) s
-                      (:err _)
-                        {} $ :darken? false
-                  (:none)
-                    {} $ :darken? false
+                bound-states $ bind-states-op states $ fn (cursor value)
+                  fn-type $ Fn (List respo.schema/CoordKey) (Map Tag Bool) (-> Op) (:features :state)
+                  Op :states cursor value
+                slot $ use-state bound-states (Map Tag Bool)
+                  {} $ :darken? false
+                state $ .get slot
               button $ {}
                 :style $ merge ui/button $ if
                   .unwrap-or (get state :darken?) false
@@ -36,22 +26,24 @@
                 :inner-text text
                 :on-click $ fn (event d!)
                   fn-type $ Fn respo.schema/RespoEvent
-                    Fn Op $ -> Unit
+                    Fn Op (-> Unit) (:features :io :state)
                     -> Unit
+                    :features :io :js-ffi :state
                   on-click event d!
-                  d! $ Op :states cursor $ assoc state :darken? true
+                  .set! slot (assoc state :darken? true) d!
                   browser/set-timeout!
                     fn ()
-                      fn-type $ Fn $ -> Unit
-                      d! $ Op :states cursor $ assoc state :darken? false
+                      fn-type $ Fn (-> Unit) (:features :io :state)
+                      .set! slot (assoc state :darken? false) d!
                     , 400
                   , &unit
           :schema $ quote $ Fn respo.schema/States String
             Fn respo.schema/RespoEvent
-              Fn Op $ -> Unit
+              Fn Op (-> Unit) (:features :io :state)
               -> Unit
+              :features :io :js-ffi :state
             -> respo.schema/Component
-            :features :js-ffi
+            :features :js-ffi :state
       :ns $ %{} 'NsEntry $ :code
         quote $ ns app.comp.button $ :require
           respo-ui.core :refer $ hsl
@@ -61,6 +53,7 @@
           app.config :refer $ dev?
           js-ffi.browser :as browser
           app.schema :refer $ Op
+          respo.hooks :refer $ bind-states-op use-state
     'app.comp.container $ %{} 'FileEntry
       :defs $ {}
         'CopyScalar $ %{} 'CodeEntry
@@ -82,16 +75,18 @@
                   div ({})
                     comp-live-button (>> states :run) |Run $ fn (e d!)
                       fn-type $ Fn respo.schema/RespoEvent
-                        Fn Op $ -> Unit
+                        Fn Op (-> Unit) (:features :io :state)
                         -> Unit
+                        :features :io :js-ffi :state
                       d! $ Op :data $ match (edn:parse content)
                         (:ok parsed) (format-edn-as-lisp parsed)
                         (:err msg) (str "|Parse error: " msg)
                     respo.comp.space/space-x 8
                     comp-live-button (>> states :copy) |Copy $ fn (e d!)
                       fn-type $ Fn respo.schema/RespoEvent
-                        Fn Op $ -> Unit
+                        Fn Op (-> Unit) (:features :io :state)
                         -> Unit
+                        :features :io :js-ffi :state
                       let
                           copy-fn! $ js-cast copy! $ Fn String (-> Unit) (:features :js-ffi)
                         copy-fn! $ scalar-copy-text data
@@ -296,7 +291,7 @@
                 fn-type $ Fn reel.typed/Control $ -> Unit
                 dispatch! control
               fn (op)
-                fn-type $ Fn schema/Op $ -> Unit
+                fn-type $ Fn schema/Op (-> Unit) (:features :io :state)
                 dispatch! op
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
       :ns $ %{} 'NsEntry $ :code
@@ -357,31 +352,30 @@
               (:none)
                 persisted->store $ decode-map-as data $ quote app.schema/PersistedStore
           :schema $ quote $ Fn T (-> Store) (:generics T) (:open :decode)
-          :tests $ [] $ %{} 'TestEntry (:name |legacy-map-and-store-roundtrip)
-            :code $ quote $ let
-                legacy $ {}
-                  :states $ {} $ 7
+          :tests $ []
+            %{} 'TestEntry (:name |legacy-map-and-store-roundtrip)
+              :code $ quote $ let
+                  legacy $ {}
+                    :states $ {} $ 7
+                      {} $ :data false
+                    :content "|saved 🐈"
+                    :data $ Some 42
+                  saved $ restore-store legacy
+                  roundtrip $ restore-store-text $ format-cirru-edn saved
+                assert= saved roundtrip
+                assert= (:data saved) (Some 42)
+                assert= (:states saved)
+                  {} $ 7 $ respo.schema/state-value
                     {} $ :data false
-                  :content "|saved 🐈"
-                  :data $ Some 42
-                saved $ restore-store legacy
-                roundtrip $ restore-store-text $ format-cirru-edn saved
-                bad? $ ref false
-              assert= saved roundtrip
-              assert= (:data saved) (Some 42)
-              assert= (:states saved)
-                {} $ 7 $ respo.schema/state-value
-                  {} $ :data false
-              assert=
-                identical? saved $ restore-store saved
-                , true
-              try
-                restore-store $ {}
+                assert=
+                  identical? saved $ restore-store saved
+                  , true
+            %{} 'TestEntry (:expect-trap true) (:name |rejects-invalid-content-type)
+              :code $ quote $ restore-store
+                {}
                   :states $ {}
                   :content 42
                   :data None
-                fn (error) (reset! bad? true)
-              assert= @bad? true
         'restore-store-text $ %{} 'CodeEntry
           :code $ quote $ defn restore-store-text (raw)
             let
@@ -424,9 +418,9 @@
                   initial-states $ {} $ :sibling (respo.schema/state-value |kept)
                   state-store $ assoc initial :states initial-states
                   patch $ {} $ :open true
-                  p0 $ []
+                  p0 $ assert-type ([]) (List respo.schema/CoordKey)
                   p1 $ [] :panel
-                  p2 $ [] :panel 2
+                  p2 $ decode-map-as ([] :panel 2) (List respo.schema/CoordKey)
                 assert= (respo.cursor/update-state-map initial-states p0 patch)
                   :states $ updater state-store (Op :states p0 patch) |states-op 4
                 assert= (respo.cursor/update-state-map initial-states p1 patch)
