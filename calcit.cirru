@@ -43,7 +43,7 @@
               -> Unit
               :features :io :js-ffi :state
             -> respo.schema/Component
-            :features :js-ffi :state
+            :features :io :js-ffi :state
       :ns $ %{} 'NsEntry $ :code
         quote $ ns app.comp.button $ :require
           respo-ui.core :refer $ hsl
@@ -117,7 +117,7 @@
           :schema $ quote $ Fn (reel.typed/State Op Store)
             Fn reel.typed/Control $ -> Unit
             -> respo.schema/Component
-            :features :js-ffi :state
+            :features :io :js-ffi :state
         'format-edn-as-lisp $ %{} 'CodeEntry
           :code $ quote $ defn format-edn-as-lisp (value)
             match value
